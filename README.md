@@ -26,8 +26,14 @@ Un build exitoso no sustituye las pruebas en equipos Windows reales.
 - Discos físicos individuales, bytes originales y capacidad en GB/GiB.
 - RAM instalada cuando está disponible; memoria utilizable identificada por separado.
 - CPU, modelo, número de serie, UUID, Office, antivirus e interfaces de red.
-- Vista previa de los datos y campos separados para correcciones manuales.
-- Consola con niveles, copia, exportación y archivos de log rotativos.
+- Campos de Office, antivirus, tipo de equipo y almacenamiento completados automáticamente;
+  se pueden corregir y las correcciones se conservan al volver a detectar.
+- Nombre comercial de Office desde ProductReleaseIds o aplicaciones instaladas;
+  directorios de instalación como respaldo, sin deducir la edición por `Office16`.
+- Botón **Usar valores detectados** para restaurar el autocompletado. Se conservan
+  los datos detectados y el origen automático/manual de cada campo al guardar.
+- Consola oculta inicialmente, con botón **Mostrar consola / Ocultar consola**,
+  niveles, copia, exportación y archivos de log rotativos.
 - Comprobación real de lectura de Firestore, con latencia y fecha de confirmación.
 - Cola SQLite persistente; reintentos periódicos mientras la aplicación está abierta.
 - Después de guardar, usa **Detectar de nuevo** para preparar una captura nueva.
@@ -106,3 +112,20 @@ tiempo de apertura sin medirlo en el equipo objetivo. Office se identifica por
 productos/versiones del registro; no se verifica su activación. El proveedor
 SecurityCenter2 puede no existir en Windows Server. En RAID, USB y VM el sistema
 puede reportar tipo de disco desconocido.
+
+## Autodetección en la interfaz (2.1.0)
+
+- **Office:** nombres como Microsoft 365 para negocios, Microsoft Office Hogar y
+  Empresas 2021 o Microsoft Office LTSC Pro Plus 2021. La compilación técnica
+  `16.0...` aparece aparte. No se verifica activación ni titular de licencia.
+- **Antivirus:** SecurityCenter2; como respaldo en Windows, Microsoft Defender
+  mediante `Get-MpComputerStatus` si informa servicio y antivirus habilitados.
+  Una respuesta vacía se presenta como **No detectado**, no como “no instalado”.
+- **Equipo:** modelo/fabricante virtual, tipo de SO, chasis y PCSystemType.
+  Una VM Windows Server se muestra como **Virtual**.
+- **Almacenamiento:** HDD, SSD, SSD NVMe o combinación de los discos detectados.
+  SATA es un bus y no determina si un disco es HDD o SSD. QEMU/RAID/USB pueden
+  mostrarse como **No determinado**; los bytes y detalles originales se conservan.
+- **Fuentes:** la vista JSON incluye `office_evidence`, `office_detection_source`,
+  `antivirus_detection_source` y los valores detectados. `field_sources` registra
+  el origen de los campos de formulario al guardar.

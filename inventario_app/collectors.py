@@ -12,6 +12,7 @@ from pathlib import Path
 
 import psutil
 from .network import requests
+from .detection import enrich
 
 LOG = logging.getLogger(__name__)
 WINDOWS_QUERY = Path(__file__).with_name("windows_inventory.ps1")
@@ -95,6 +96,9 @@ def linux_hardware():
     return {
         "processor_name": cpu or platform.processor(),
         "computer_model": _text("/sys/class/dmi/id/product_name") or "No disponible",
+        "manufacturer": _text("/sys/class/dmi/id/sys_vendor"),
+        "chassis_types": ([int(value)] if (value := _text("/sys/class/dmi/id/chassis_type")).isdigit()
+                          else []),
         "service_tag": _text("/sys/class/dmi/id/product_serial") or "No disponible",
         "hardware_uuid": _text("/sys/class/dmi/id/product_uuid") or _text("/etc/machine-id"),
         "ram_installed_bytes": None,
@@ -178,4 +182,4 @@ def collect(include_public_ip=True):
         "hardware" if any(valid_identity(info.get(k)) for k in ("hardware_uuid", "service_tag"))
         else "hostname (cambia al renombrar el equipo)"
     )
-    return info
+    return enrich(info)

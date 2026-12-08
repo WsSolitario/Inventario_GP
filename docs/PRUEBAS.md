@@ -94,3 +94,15 @@ Actualización 2.0.1:
 - Ruff, `pip check`, empaquetado Linux y prueba gráfica del ejecutable: correctos.
 - La confianza en la CA corporativa real debe comprobarse en la VM Windows;
   las pruebas locales simulan la selección del almacén y los fallos de certificados.
+
+Actualización 2.1.0:
+
+- 37 pruebas aprobadas. Nuevos casos para ediciones comerciales de Office con la
+  misma versión 16.0, aplicaciones instaladas, directorios sin edición identificable,
+  varios discos, NVMe, medios desconocidos y tipos de equipo.
+- Prueba GUI real: consola oculta inicialmente, conservación de logs, alternancia
+  mostrar/ocultar, autocompletado, conservación de correcciones manuales,
+  restauración de valores detectados y origen de los campos guardados.
+- Parser PowerShell: sintaxis correcta del colector actualizado.
+- En Windows se debe verificar la edición con Aplicaciones instaladas y las claves
+  ClickToRun reales; las pruebas de normalización usan evidencias simuladas.

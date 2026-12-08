@@ -13,6 +13,7 @@ import ttkbootstrap as tb
 
 from . import __version__
 from .config import ConfigurationError, data_dir, load_config
+from .detection import automatic_fields
 
 LOG = logging.getLogger(__name__)
 AGENCIES = [
@@ -50,6 +51,9 @@ class App:
         self.last_saved_hardware = None
         self.last_cloud_check = 0
         self.fields = {}
+        self.automatic_values = {}
+        self.detected_labels = {}
+        self.console_visible = False
         self.path = data_dir()
         self.config = load_config()
         self.setup_logging()
@@ -98,22 +102,30 @@ class App:
             ("agencia", "Agencia *", AGENCIES),
             ("nombre_usuario", "Nombre del usuario *", None),
             ("area", "Área / departamento *", None),
-            ("version_office_input", "Office (corrección manual)", None),
-            ("tipo_almacenamiento", "Medio (corrección manual)", ["Automático", "SSD", "HDD", "Mixto"]),
+            ("version_office_input", "Edición de Office", None),
+            ("tipo_almacenamiento", "Almacenamiento", ["SSD", "SSD NVMe", "HDD", "SSD + HDD",
+                                                     "SSD NVMe + HDD", "No determinado"]),
             ("tipo_equipo", "Tipo de equipo", ["Laptop", "PC", "Servidor", "Virtual"]),
-            ("antivirus", "Antivirus (corrección manual)", None),
+            ("antivirus", "Antivirus", None),
         ]
         for row, (key, label, values) in enumerate(definitions):
             ttk.Label(form, text=label).grid(row=row, column=0, sticky="w", pady=3)
             widget = ttk.Combobox(form, values=values) if values else ttk.Entry(form)
-            if key == "tipo_almacenamiento":
-                widget.set("Automático")
             widget.grid(row=row, column=1, sticky="ew", padx=(12, 0))
             self.fields[key] = widget
+            if row >= 3:
+                label_var = tk.StringVar(value="Pendiente de detección")
+                self.detected_labels[key] = label_var
+                ttk.Label(form, textvariable=label_var, wraplength=280).grid(
+                    row=row, column=2, sticky="w", padx=(12, 0), pady=3
+                )
         form.columnconfigure(1, weight=1)
+        ttk.Label(form, text="Los campos se completan automáticamente y puedes corregirlos.").grid(
+            row=len(definitions), column=1, columnspan=2, sticky="w", pady=4
+        )
         self.include_ip = tk.BooleanVar(value=True)
         ttk.Checkbutton(form, text="Consultar IP pública al detectar", variable=self.include_ip).grid(
-            row=len(definitions), column=1, sticky="w", pady=4
+            row=len(definitions) + 1, column=1, sticky="w", pady=4
         )
         actions = ttk.Frame(outer)
         actions.pack(fill="x", pady=8)
@@ -129,17 +141,55 @@ class App:
         notebook.add(preview_frame, text="Datos detectados (solo lectura)")
         self.preview = ScrolledText(preview_frame, height=9, wrap="word", state="disabled")
         self.preview.pack(fill="both", expand=True)
-        log_frame = ttk.LabelFrame(outer, text="Consola de diagnóstico", padding=6)
-        log_frame.pack(fill="both", pady=(8, 0))
-        log_actions = ttk.Frame(log_frame)
+        detail_actions = ttk.Frame(outer)
+        detail_actions.pack(fill="x", pady=(8, 0))
+        self.console_button = ttk.Button(
+            detail_actions, text="Mostrar consola", command=self.toggle_console
+        )
+        self.console_button.pack(side="left")
+        ttk.Button(detail_actions, text="Usar valores detectados", command=self.restore_detected).pack(
+            side="left", padx=6
+        )
+        self.log_frame = ttk.LabelFrame(outer, text="Consola de diagnóstico", padding=6)
+        # Widgets exist and keep receiving logs even while the frame is hidden.
+        log_actions = ttk.Frame(self.log_frame)
         log_actions.pack(fill="x")
         ttk.Button(log_actions, text="Copiar", command=self.copy_logs).pack(side="left")
         ttk.Button(log_actions, text="Guardar diagnóstico", command=self.export_logs).pack(side="left", padx=5)
-        self.console = ScrolledText(log_frame, height=7, wrap="word", state="disabled")
+        self.console = ScrolledText(self.log_frame, height=7, wrap="word", state="disabled")
         self.console.pack(fill="both", expand=True)
         self.console.tag_configure("ERROR", foreground="#c62828")
         self.console.tag_configure("WARNING", foreground="#a06000")
         self.console.tag_configure("INFO", foreground="#18734b")
+
+    def toggle_console(self):
+        self.console_visible = not self.console_visible
+        if self.console_visible:
+            self.log_frame.pack(fill="both", pady=(8, 0))
+        else:
+            self.log_frame.pack_forget()
+        self.console_button.configure(text="Ocultar consola" if self.console_visible else "Mostrar consola")
+
+    def apply_detected(self, force=False):
+        if self.hardware is None:
+            return
+        values = automatic_fields(self.hardware)
+        for key, value in values.items():
+            widget = self.fields[key]
+            # A rescan updates previous automatic values, preserving manual edits.
+            if force or widget.get().strip() == self.automatic_values.get(key, ""):
+                widget.delete(0, "end")
+                widget.insert(0, value)
+            self.detected_labels[key].set(f"Detectado: {value}")
+        self.automatic_values = values
+        build = self.hardware.get("office_build", "")
+        if build:
+            self.detected_labels["version_office_input"].set(
+                f"Detectado: {values['version_office_input']}\nVersión: {build}"
+            )
+
+    def restore_detected(self):
+        self.apply_detected(force=True)
 
     def update_pending(self):
         self.pending_label.set(f"Registros pendientes de envío: {len(self.store.pending())}")
@@ -178,6 +228,10 @@ class App:
             return
         # Preserve the detected values; manual corrections are independent fields.
         payload = dict(self.hardware, **data)
+        payload["field_sources"] = {
+            key: "automatico" if data[key] == value else "manual"
+            for key, value in self.automatic_values.items()
+        }
         from datetime import datetime, timezone
         payload["registro"] = datetime.now(timezone.utc).isoformat()
         self.store.enqueue(payload)
@@ -236,6 +290,7 @@ class App:
                 self.console.configure(state="disabled")
             elif event == "hardware":
                 self.hardware = value
+                self.apply_detected()
                 self.scanning = False
                 self.scan_button.configure(state="normal")
                 self.save_button.configure(state="normal")

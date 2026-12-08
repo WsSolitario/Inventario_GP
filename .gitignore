@@ -19,5 +19,6 @@ dist/
 *.pem
 *.key
 .env
+*:Zone.Identifier
 inventario copy.py
 excel-1.pyt
