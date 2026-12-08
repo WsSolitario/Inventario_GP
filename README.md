@@ -87,8 +87,11 @@ Variables opcionales:
 - `INVENTARIO_API_URL`, `INVENTARIO_API_TOKEN`: configuración del cliente API.
 
 Para varios equipos se recomienda la **[API intermediaria](docs/API.md)**.
-Las credenciales administrativas no se incluyen en el ejecutable ni en Git.
+Por defecto, las credenciales administrativas no se incluyen en el ejecutable ni en Git.
 El modo Firebase directo queda disponible para una estación de administración.
+También existe una compilación explícita con `-CredentialsFile` para incluir la clave
+y el destino en el paquete; consulta la sección de ejecutable con conexión integrada
+en [docs/WINDOWS.md](docs/WINDOWS.md). La clave incluida es extraíble.
 
 La comprobación periódica usa una lectura de `_diagnostics/connectivity`; no hace
 falta crear ese documento. Una respuesta “no existe” confirma acceso de lectura.

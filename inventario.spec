@@ -2,14 +2,26 @@
 # Default: onedir for faster launch. Set INVENTARIO_ONEFILE=1 for a single binary.
 import os
 from pathlib import Path
+import sys
 
 base = Path(SPECPATH)
 onefile = os.environ.get("INVENTARIO_ONEFILE") == "1"
+datas = [(str(base / "inventario_app/windows_inventory.ps1"), "inventario_app")]
+credentials_path = os.environ.get("INVENTARIO_EMBED_CREDENTIALS")
+if credentials_path:
+    from PyInstaller.config import CONF
+    sys.path.insert(0, str(base))
+    from inventario_app.bundling import prepare_embedded_files
+    datas.extend(prepare_embedded_files(
+        credentials_path,
+        os.environ.get("INVENTARIO_EMBED_COLLECTION", "Inventario_Equipos_Nuevos"),
+        Path(CONF["workpath"]) / "embedded",
+    ))
 a = Analysis(
     [str(base / "inventario.py")],
     pathex=[str(base)],
     binaries=[],
-    datas=[(str(base / "inventario_app/windows_inventory.ps1"), "inventario_app")],
+    datas=datas,
     hiddenimports=["PIL._tkinter_finder"],
     hookspath=[],
     hooksconfig={},

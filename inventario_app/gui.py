@@ -71,6 +71,9 @@ class App:
         LOG.info("Inventario GP %s iniciado. Datos: %s", __version__, self.path)
         import os
         LOG.info("Configuración: %s", os.environ.get("INVENTARIO_CONFIG", self.path / "config.json"))
+        LOG.info("Origen: %s · Proyecto: %s · Colección: %s",
+                 self.config["configuration_source"], self.config["firebase_project"] or "según credencial",
+                 self.config["collection"])
 
     def setup_logging(self):
         logger = logging.getLogger()

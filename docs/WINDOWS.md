@@ -163,7 +163,8 @@ configura su ruta, el proyecto real y una colección **de pruebas** inicialmente
 
 La cuenta necesita permisos IAM de lectura y escritura de Firestore. Firebase Admin
 no usa las reglas de seguridad de clientes. La clave queda fuera del build.
-No añadas una clave administrativa al `.spec` para repartirla entre equipos.
+Para incluirla de forma explícita en un build, utiliza la opción documentada abajo;
+no necesitas editar el `.spec`.
 
 Reinicia la aplicación. Comprueba lectura y luego guarda un registro de prueba:
 el indicador debe confirmar escritura, los pendientes deben bajar y el documento
@@ -227,6 +228,42 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 
 Esta variante abre también una consola externa. La consola integrada permanece
 disponible en los builds normales.
+
+### Ejecutable único con conexión integrada (2.2.0)
+
+Puedes incluir la cuenta de servicio, su proyecto y la colección para que equipos
+nuevos no necesiten copiar ningún JSON ni crear `config.json`.
+La cuenta conserva sus permisos IAM y la clave puede extraerse del ejecutable;
+`onefile` no cifra secretos. La cantidad de equipos simultáneos no cambia ese hecho.
+
+Con el JSON real disponible en la máquina de compilación:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1 -OneFile -CredentialsFile ".\inventariogp-83fa2-firebase-adminsdk-etu9u-3ea32c41d9.json" -Collection "Inventario_Equipos_Nuevos"
+```
+
+Distribuye solamente `dist\InventarioGP.exe`. La configuración integrada toma
+`firebase_project` del propio JSON y utiliza exactamente la colección indicada.
+No requiere Python, `_internal`, una clave externa ni configuración externa en
+un equipo nuevo. Requiere red y permisos de acceso válidos.
+
+Si el equipo ya tiene `%LOCALAPPDATA%\InventarioGP\config.json`, sus campos prevalecen
+sobre los integrados. Para probar exclusivamente la configuración integrada, renombra
+ese archivo, por ejemplo a `config-anterior.json`, conservando una copia.
+Las variables `GOOGLE_APPLICATION_CREDENTIALS`, `INVENTARIO_API_URL` e
+`INVENTARIO_API_TOKEN` también prevalecen si están definidas.
+La consola muestra el origen de configuración, proyecto y colección efectivos.
+
+La prueba automática desactiva las credenciales integradas y no envía registros
+a Firebase. Después del build prueba un envío normal en el destino que elegiste.
+`INVENTARIO_DISABLE_EMBEDDED_CONFIG=1` se reserva para esa prueba; no lo establezcas
+en los equipos donde quieras usar la configuración integrada.
+
+Las claves y los archivos generados permanecen en ubicaciones ignoradas por Git
+(`build/`, `dist/` y archivos JSON privados). El workflow estándar de GitHub
+no recibe claves y genera un paquete sin credenciales integradas.
+Para actualizar/revocar una clave distribuida, genera un nuevo paquete con la clave
+nueva y revoca la anterior cuando corresponda.
 
 ## 11. Probar en otra VM sin Python
 

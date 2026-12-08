@@ -61,7 +61,9 @@ Antes de publicar, comprueba que no se incluyen claves, datos reales o logs:
 git ls-files
 ```
 
-El `.spec` incorpora únicamente el script de consulta PowerShell como dato adicional.
+Por defecto el `.spec` incorpora únicamente el script de consulta PowerShell como dato adicional.
+Al utilizar explícitamente `-CredentialsFile`, también incorpora la clave y los
+ajustes de conexión. El build estándar de GitHub no usa esa opción.
 El icono se utiliza al compilar Windows. Los antiguos Excel, JSON de servicio,
 ejecutables y la copia antigua del script se conservan localmente y están ignorados.
 
@@ -128,3 +130,13 @@ Actualización 2.1.2 (prueba posterior al build):
   abrir un diálogo modal de error de PyInstaller.
 - La corrección debe verificarse en la VM Windows que reportó el timeout; ese
   mensaje no contenía el traceback de la causa original.
+
+Actualización 2.2.0 (conexión integrada opcional):
+
+- 53 pruebas aprobadas, con casos de configuración integrada, prioridad de ajustes
+  externos, aislamiento de la prueba automática y validación de los archivos de build.
+- Compilación Linux `onefile` con una credencial ficticia: correcta. Se verificó
+  que contiene el JSON y el proyecto/colección esperados.
+- Prueba gráfica de ese paquete: aprobada, comprobando que sus credenciales
+  integradas se desactivan durante el diagnóstico. No se usaron claves reales.
+- El paquete Windows con la clave real se debe generar y probar en la VM.

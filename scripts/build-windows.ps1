@@ -1,6 +1,8 @@
 param(
     [switch]$OneFile,
-    [switch]$Console
+    [switch]$Console,
+    [string]$CredentialsFile = '',
+    [string]$Collection = 'Inventario_Equipos_Nuevos'
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -18,9 +20,17 @@ if ($LASTEXITCODE -ne 0) { throw 'Ruff detecto errores' }
 if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas' }
 $previousOneFile = $env:INVENTARIO_ONEFILE
 $previousConsole = $env:INVENTARIO_CONSOLE
+$previousCredentials = $env:INVENTARIO_EMBED_CREDENTIALS
+$previousCollection = $env:INVENTARIO_EMBED_COLLECTION
 try {
     $env:INVENTARIO_ONEFILE = if ($OneFile) { '1' } else { '0' }
     $env:INVENTARIO_CONSOLE = if ($Console) { '1' } else { '0' }
+    $env:INVENTARIO_EMBED_CREDENTIALS = ''
+    $env:INVENTARIO_EMBED_COLLECTION = $Collection
+    if ($CredentialsFile) {
+        $env:INVENTARIO_EMBED_CREDENTIALS = (Resolve-Path -LiteralPath $CredentialsFile).Path
+        Write-Host "Se incluira la cuenta de servicio en el ejecutable. Coleccion: $Collection"
+    }
     & $python -m PyInstaller --clean --noconfirm inventario.spec
     if ($LASTEXITCODE -ne 0) { throw 'Fallo PyInstaller' }
     $exe = if ($OneFile) { 'dist\InventarioGP.exe' } else { 'dist\InventarioGP\InventarioGP.exe' }
@@ -56,4 +66,6 @@ try {
 } finally {
     $env:INVENTARIO_ONEFILE = $previousOneFile
     $env:INVENTARIO_CONSOLE = $previousConsole
+    $env:INVENTARIO_EMBED_CREDENTIALS = $previousCredentials
+    $env:INVENTARIO_EMBED_COLLECTION = $previousCollection
 }

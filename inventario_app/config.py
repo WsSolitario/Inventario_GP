@@ -30,9 +30,19 @@ def load_config():
         "api_url": "",
         "api_token": "",
     }
+    origin = "Valores predeterminados (sin conexión configurada)"
+    if getattr(sys, "frozen", False) and os.environ.get("INVENTARIO_DISABLE_EMBEDDED_CONFIG") != "1":
+        bundle = Path(sys._MEIPASS)
+        embedded = bundle / "embedded-settings.json"
+        if embedded.is_file():
+            settings = json.loads(embedded.read_text(encoding="utf-8-sig"))
+            settings["firebase_credentials"] = str(bundle / settings["firebase_credentials"])
+            config.update(settings)
+            origin = "Integrada en el ejecutable"
     path = Path(os.environ.get("INVENTARIO_CONFIG", data_dir() / "config.json")).expanduser()
     if path.exists():
         config.update(json.loads(path.read_text(encoding="utf-8-sig")))
+        origin += f"; ajustes externos: {path}"
     config["firebase_credentials"] = os.environ.get(
         "GOOGLE_APPLICATION_CREDENTIALS", config["firebase_credentials"]
     )
@@ -44,4 +54,5 @@ def load_config():
             credentials = path.parent / credentials
         config["firebase_credentials"] = str(credentials)
     config["health_interval_seconds"] = max(30, int(config["health_interval_seconds"]))
+    config["configuration_source"] = origin
     return config

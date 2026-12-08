@@ -59,6 +59,8 @@ def run_gui(progress):
     with tempfile.TemporaryDirectory(prefix="inventario-smoke-") as directory:
         os.environ["INVENTARIO_DATA_DIR"] = directory
         os.environ["INVENTARIO_CONFIG"] = str(Path(directory) / "missing.json")
+        # A build containing real credentials must NEVER use them during this test.
+        os.environ["INVENTARIO_DISABLE_EMBEDDED_CONFIG"] = "1"
         for key in ("GOOGLE_APPLICATION_CREDENTIALS", "INVENTARIO_API_URL", "INVENTARIO_API_TOKEN"):
             os.environ.pop(key, None)
         progress("creating_window")
@@ -75,6 +77,8 @@ def run_gui(progress):
 
         try:
             app = App(root)
+            assert not app.config["firebase_credentials"], "La prueba debe ignorar las credenciales integradas"
+            assert not app.config["api_url"], "La prueba no debe utilizar una API real"
             root.report_callback_exception = callback_error
             # User closing the test early must not be mistaken for a passing test.
             root.protocol("WM_DELETE_WINDOW", lambda: callback_error(
