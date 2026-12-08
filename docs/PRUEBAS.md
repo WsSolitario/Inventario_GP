@@ -116,3 +116,15 @@ Exportación legible:
   un error sin crear una base vacía.
 - Ruff y parser del script PowerShell de exportación: correctos.
 - Las pruebas generan libros con datos ficticios; no consultan colecciones reales.
+
+Actualización 2.1.2 (prueba posterior al build):
+
+- 48 pruebas aprobadas; nuevos casos verifican cierre de conexiones SQLite,
+  rollback y cierre ante errores, diagnóstico sin stdout/stderr y sustitución de
+  resultados antiguos.
+- Prueba gráfica desde código y desde el paquete Linux: aprobadas (1,11 y 1,03
+  segundos respectivamente en esta ejecución). No son mediciones del arranque normal.
+- El diagnóstico se escribe fuera del directorio temporal y captura fallos sin
+  abrir un diálogo modal de error de PyInstaller.
+- La corrección debe verificarse en la VM Windows que reportó el timeout; ese
+  mensaje no contenía el traceback de la causa original.

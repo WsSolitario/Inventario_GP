@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+from contextlib import closing
 
 from inventario_app.config import data_dir, load_config
 
@@ -14,7 +15,7 @@ def read_local(path):
     if not path.is_file():
         raise FileNotFoundError(f"No existe la base local: {path}. Usa --source firestore para datos remotos.")
     # Read-only access: exporting must not create or update the original database.
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=10) as conn:
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)) as conn:
         return [dict(json.loads(payload), sync_status="enviado" if synced else "pendiente")
                 for payload, synced in conn.execute(
                     "SELECT payload, synced FROM submissions ORDER BY created"

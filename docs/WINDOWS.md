@@ -183,8 +183,9 @@ El script:
 2. Verifica dependencias con `pip check`.
 3. Ejecuta Ruff y pytest.
 4. Ejecuta PyInstaller.
-5. Abre el ejecutable unos 45 segundos con `--smoke-test`, usando datos temporales,
-   sin credenciales ni envío real, para comprobar interfaz, detección y guardado.
+5. Abre el ejecutable con `--smoke-test`, usando datos temporales, sin credenciales
+   ni envío real, para comprobar interfaz, detección y guardado. Termina cuando
+   recibe los resultados y guarda `dist\smoke-test-result.json`.
 6. Registra versiones exactas en `dist\build-requirements.txt`.
 7. Genera `dist\InventarioGP-windows-x64.zip`.
 
@@ -292,6 +293,46 @@ No necesita credenciales de Firebase para compilar o ejecutar las pruebas.
 - **Exportación Excel:** usa `.\.venv\Scripts\python.exe excel.py --source local`.
 - **Dos versiones de la aplicación:** ambas comparten datos si usan el mismo perfil.
   Ejecuta una sola instancia a la vez para simplificar los diagnósticos.
+
+### “La prueba del ejecutable excedio 90 segundos”
+
+Si aparece después de `Build complete!`, el ejecutable **sí se compiló**. Lo que
+falló fue la validación posterior, por lo que el script no generó el ZIP final.
+Ese mensaje por sí solo no identifica la causa.
+
+Desde 2.1.2 se cierran explícitamente las conexiones SQLite (el contexto de SQLite
+solo confirma/revierte transacciones y no cierra archivos). Esto evita mantener la
+base temporal bloqueada en Windows. Además, cualquier error de la prueba se guarda
+en un archivo en lugar de terminar en un diálogo de error de PyInstaller que
+podría quedar esperando un clic. La prueba deja de esperar 45 segundos fijos y
+valida cuando recibe la detección y la respuesta de configuración.
+
+Actualiza y comprueba primero el código sin recompilar:
+
+```powershell
+git pull --ff-only
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe scripts\smoke_gui.py --diagnostic-output .\smoke-source-result.json
+Get-Content .\smoke-source-result.json
+```
+
+Debe indicar `"status": "passed"`. Después compila normalmente:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
+```
+
+Si la prueba del paquete falla, consulta:
+
+```powershell
+Get-Content .\dist\smoke-test-result.json
+```
+
+El resultado incluye etapa, duración y traceback cuando se capturó una excepción.
+Si no existe, el proceso no llegó a iniciar el diagnóstico: utiliza un build
+`-Console` para revisar errores de carga anteriores al arranque de la aplicación.
+No cierres manualmente la ventana durante la prueba. GitHub Actions conserva
+también el archivo de diagnóstico como artefacto aunque el build falle.
 
 ## Certificados: `self-signed certificate in certificate chain`
 

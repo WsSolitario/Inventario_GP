@@ -24,12 +24,27 @@ try {
     & $python -m PyInstaller --clean --noconfirm inventario.spec
     if ($LASTEXITCODE -ne 0) { throw 'Fallo PyInstaller' }
     $exe = if ($OneFile) { 'dist\InventarioGP.exe' } else { 'dist\InventarioGP\InventarioGP.exe' }
-    $smoke = Start-Process -FilePath (Resolve-Path $exe).Path -ArgumentList '--smoke-test' -PassThru
+    $report = Join-Path (Get-Location).Path 'dist\smoke-test-result.json'
+    if (Test-Path $report) { Remove-Item $report }
+    $smokeArgs = @('--smoke-test', '--diagnostic-output', ('"' + $report + '"'))
+    $smoke = Start-Process -FilePath (Resolve-Path $exe).Path -ArgumentList $smokeArgs -PassThru
     if (-not $smoke.WaitForExit(90000)) {
-        Stop-Process -Id $smoke.Id -ErrorAction SilentlyContinue
-        throw 'La prueba del ejecutable excedio 90 segundos'
+        & taskkill.exe /PID $smoke.Id /T /F 2>&1 | Out-Null
+        if (Test-Path $report) { Get-Content $report }
+        throw "La prueba excedio 90 segundos. Revisa $report. El ejecutable ya fue compilado."
     }
-    if ($smoke.ExitCode -ne 0) { throw "Fallo la prueba del ejecutable: $($smoke.ExitCode)" }
+    $smoke.WaitForExit()
+    if ($smoke.ExitCode -ne 0) {
+        if (Test-Path $report) { Get-Content $report }
+        throw "Fallo la prueba del ejecutable (codigo $($smoke.ExitCode)). Revisa $report"
+    }
+    if (-not (Test-Path $report)) { throw 'La prueba termino sin generar su diagnostico' }
+    $result = Get-Content $report -Raw | ConvertFrom-Json
+    if ($result.status -ne 'passed') {
+        Get-Content $report
+        throw 'La prueba no confirmo un resultado satisfactorio'
+    }
+    Write-Host "Prueba del ejecutable aprobada en $($result.elapsed_seconds) segundos."
     & $python -m pip freeze | Set-Content -Encoding UTF8 'dist\build-requirements.txt'
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo registrar dependencias' }
     if ($OneFile) {

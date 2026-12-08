@@ -25,8 +25,10 @@ jobs:
         shell: pwsh
         run: .\scripts\build-windows.ps1
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: InventarioGP-windows-x64
           path: |
             dist/InventarioGP-windows-x64.zip
             dist/build-requirements.txt
+            dist/smoke-test-result.json

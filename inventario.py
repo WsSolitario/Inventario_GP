@@ -8,4 +8,4 @@ if __name__ == "__main__":
     else:
         from inventario_app.gui import main
 
-    main()
+    raise SystemExit(main())

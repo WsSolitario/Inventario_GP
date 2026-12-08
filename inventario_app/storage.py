@@ -4,6 +4,7 @@ import csv
 import json
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 
@@ -18,8 +19,16 @@ class Store:
                 )
             """)
 
+    @contextmanager
     def connect(self):
-        return sqlite3.connect(self.path, timeout=10)
+        conn = sqlite3.connect(self.path, timeout=10)
+        try:
+            with conn:
+                yield conn
+        finally:
+            # sqlite3.Connection.__exit__ commits/rolls back; it does NOT close.
+            # Closing explicitly is essential to release database files on Windows.
+            conn.close()
 
     def enqueue(self, payload):
         submission_id = uuid.uuid4().hex
