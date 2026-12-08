@@ -1,7 +1,9 @@
 import time
+from pathlib import Path
 from urllib.parse import urlparse
 
-import requests
+from .config import ConfigurationError
+from .network import requests
 
 
 class Cloud:
@@ -11,22 +13,33 @@ class Cloud:
 
     def database(self):
         if self._db is None:
+            path = self.config.get("firebase_credentials")
+            if not path:
+                raise ConfigurationError(
+                    "Falta configurar api_url o firebase_credentials en config.json; "
+                    "los registros permanecen guardados localmente"
+                )
+            if not Path(path).is_file():
+                raise ConfigurationError(
+                    "No existe el archivo indicado en firebase_credentials; comprueba su ruta"
+                )
             # Lazy imports keep Firebase/gRPC off the initial window path.
             import firebase_admin
             from firebase_admin import credentials, firestore
 
-            path = self.config.get("firebase_credentials")
-            if not path:
-                raise ValueError("Configure API o firebase_credentials en config.json")
             options = {}
             if self.config.get("firebase_project"):
                 options["projectId"] = self.config["firebase_project"]
             try:
                 app = firebase_admin.get_app("inventario-gp")
             except ValueError:
-                app = firebase_admin.initialize_app(
-                    credentials.Certificate(path), options=options, name="inventario-gp"
-                )
+                try:
+                    certificate = credentials.Certificate(path)
+                except (ValueError, OSError):
+                    raise ConfigurationError(
+                        "No se pudo leer la clave de servicio: revisa el JSON y sus permisos de lectura"
+                    ) from None
+                app = firebase_admin.initialize_app(certificate, options=options, name="inventario-gp")
             self._db = firestore.client(app)
         return self._db
 
@@ -36,7 +49,7 @@ class Cloud:
         if parsed.scheme != "https" and not (
             parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1")
         ):
-            raise ValueError("La API requiere HTTPS (HTTP permitido solo en localhost)")
+            raise ConfigurationError("La API requiere HTTPS (HTTP permitido solo en localhost)")
         response = requests.request(
             method, base + endpoint,
             headers={"Authorization": "Bearer " + self.config.get("api_token", "")},

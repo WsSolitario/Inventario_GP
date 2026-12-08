@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import psutil
-import requests
+from .network import requests
 
 LOG = logging.getLogger(__name__)
 WINDOWS_QUERY = Path(__file__).with_name("windows_inventory.ps1")
@@ -161,6 +161,14 @@ def collect(include_public_ip=True):
     if include_public_ip:
         try:
             info["public_ip"] = public_ip()
+        except requests.exceptions.SSLError:
+            message = (
+                "IP pública: certificado HTTPS no confiable; comprueba la CA del proxy/antivirus "
+                "en el almacén de Windows (consulta docs/WINDOWS.md)"
+            )
+            LOG.warning("%s", message)
+            info["public_ip"] = "No disponible"
+            info["warnings"].append(message)
         except Exception:
             LOG.exception("IP pública no disponible")
             info["public_ip"] = "No disponible"

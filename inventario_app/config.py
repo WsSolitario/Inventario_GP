@@ -4,6 +4,10 @@ from pathlib import Path
 import sys
 
 
+class ConfigurationError(ValueError):
+    """Safe, actionable configuration message (never includes credential contents)."""
+
+
 def data_dir():
     override = os.environ.get("INVENTARIO_DATA_DIR")
     if override:

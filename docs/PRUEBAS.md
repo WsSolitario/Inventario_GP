@@ -86,3 +86,11 @@ Validación inicial en Fedora, Python 3.14.10:
 La compilación Windows, precisión de CIM/registro en hardware físico y latencia
 real de Firebase requieren Windows y un proyecto de prueba configurado. No se
 escribieron registros de prueba en los proyectos Firebase originales.
+
+Actualización 2.0.1:
+
+- 18 pruebas aprobadas, con casos adicionales de error TLS, selección del almacén
+  de Windows y mensajes diferenciados de configuración.
+- Ruff, `pip check`, empaquetado Linux y prueba gráfica del ejecutable: correctos.
+- La confianza en la CA corporativa real debe comprobarse en la VM Windows;
+  las pruebas locales simulan la selección del almacén y los fallos de certificados.

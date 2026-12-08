@@ -12,7 +12,7 @@ from tkinter.scrolledtext import ScrolledText
 import ttkbootstrap as tb
 
 from . import __version__
-from .config import data_dir, load_config
+from .config import ConfigurationError, data_dir, load_config
 
 LOG = logging.getLogger(__name__)
 AGENCIES = [
@@ -64,6 +64,8 @@ class App:
         root.after(250, self.check_cloud)
         root.after(self.config["health_interval_seconds"] * 1000, self.periodic)
         LOG.info("Inventario GP %s iniciado. Datos: %s", __version__, self.path)
+        import os
+        LOG.info("Configuración: %s", os.environ.get("INVENTARIO_CONFIG", self.path / "config.json"))
 
     def setup_logging(self):
         logger = logging.getLogger()
@@ -301,23 +303,24 @@ class App:
 
 
 def error_label(exc):
+    from requests import HTTPError
+    from requests.exceptions import SSLError
+
     name = type(exc).__name__
+    if isinstance(exc, ConfigurationError):
+        return f"configuración: {exc}"
+    if isinstance(exc, SSLError):
+        return "certificado HTTPS no confiable; revisa la CA del proxy/antivirus y docs/WINDOWS.md"
     if isinstance(exc, (FileNotFoundError, ValueError)):
         return "configuración inválida o ausente; revisa config.json y la ruta de credenciales"
     if name in ("PermissionDenied", "Unauthenticated", "RefreshError"):
         return "credenciales o permisos rechazados"
-    if isinstance(exc, requests_http_error()):
+    if isinstance(exc, HTTPError):
         code = exc.response.status_code if exc.response is not None else "?"
         return f"API rechazó la operación (HTTP {code})"
     if name in ("DeadlineExceeded", "Timeout", "ReadTimeout", "ConnectTimeout"):
         return "tiempo de espera agotado"
     return f"sin confirmación de conexión ({name})"
-
-
-def requests_http_error():
-    # Avoid loading requests before the initial window is built.
-    from requests import HTTPError
-    return HTTPError
 
 
 def main():

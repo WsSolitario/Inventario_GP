@@ -292,3 +292,97 @@ No necesita credenciales de Firebase para compilar o ejecutar las pruebas.
 - **Exportación Excel:** usa `.\.venv\Scripts\python.exe excel.py --source local`.
 - **Dos versiones de la aplicación:** ambas comparten datos si usan el mismo perfil.
   Ejecuta una sola instancia a la vez para simplificar los diagnósticos.
+
+## Certificados: `self-signed certificate in certificate chain`
+
+Este error indica que no se pudo verificar la cadena HTTPS que recibió la aplicación.
+Es frecuente con inspección TLS de un proxy/antivirus corporativo, aunque el mensaje
+por sí solo no identifica quién emitió el certificado.
+
+Desde **2.0.1**, las conexiones HTTPS de Python en Windows usan `truststore` para
+consultar el almacén de confianza de Windows, manteniendo la validación de certificado
+y nombre del servidor. Esto incluye Requests y el transporte OAuth de Firebase.
+**gRPC, utilizado por Firestore, tiene su propio almacén de raíces**, explicado abajo.
+
+### 1. Actualizar el código y las dependencias
+
+```powershell
+git pull --ff-only
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe inventario.py
+```
+
+En la consola debe aparecer `HTTPS: validación con el almacén de certificados de Windows`.
+Para actualizar un ejecutable ya generado, vuelve a compilarlo con el script de build.
+
+### 2. Comparar Windows y Python
+
+```powershell
+Get-Date
+Invoke-RestMethod 'https://api.ipify.org'
+.\.venv\Scripts\python.exe -c "from inventario_app.network import requests; r=requests.get('https://api.ipify.org',timeout=(3,5)); r.raise_for_status(); print(r.text)"
+```
+
+Si ambos fallan, revisa el certificado que presenta esa URL y solicita a TI la CA
+legítima del proxy/antivirus. Confirma emisor y huella mediante un canal de confianza.
+La actualización no convierte certificados desconocidos en confiables.
+
+Si TI confirma que su CA debe confiarse para ese usuario, puedes importarla en su
+almacén de raíces (usa el archivo real proporcionado por TI):
+
+```powershell
+Import-Certificate -FilePath 'C:\Certificados\CA-corporativa.cer' -CertStoreLocation Cert:\CurrentUser\Root
+```
+
+Cuando la aplicación se ejecuta con otra cuenta, como servicio o con elevación,
+el almacén de usuario puede ser distinto. TI puede distribuir la CA al almacén de
+equipo mediante su política corporativa. Reinicia la aplicación tras el cambio.
+No desactives la validación HTTPS ni uses `verify=False`.
+
+### 3. Firebase directo: raíces adicionales para gRPC
+
+Si la consulta de IP funciona pero Firestore falla específicamente por certificados,
+crea un bundle **PEM** con raíces públicas y la CA corporativa aprobada por TI.
+No uses una clave privada ni un certificado final del sitio como raíz.
+
+```powershell
+$bundle = Join-Path $env:LOCALAPPDATA 'InventarioGP\ca-bundle.pem'
+New-Item -ItemType Directory -Force (Split-Path $bundle) | Out-Null
+.\.venv\Scripts\python.exe -c "import certifi,pathlib,sys; pathlib.Path(sys.argv[1]).write_bytes(pathlib.Path(certifi.where()).read_bytes()+b'\n'+pathlib.Path(sys.argv[2]).read_bytes())" $bundle 'C:\Certificados\CA-corporativa.pem'
+$env:REQUESTS_CA_BUNDLE = $bundle
+$env:GRPC_DEFAULT_SSL_ROOTS_FILE_PATH = $bundle
+.\.venv\Scripts\python.exe inventario.py
+```
+
+Las variables anteriores afectan solo a procesos iniciados desde esa terminal.
+Si funcionó, puedes persistirlas para ese usuario:
+
+```powershell
+[Environment]::SetEnvironmentVariable('REQUESTS_CA_BUNDLE', $bundle, 'User')
+[Environment]::SetEnvironmentVariable('GRPC_DEFAULT_SSL_ROOTS_FILE_PATH', $bundle, 'User')
+```
+
+Abre una sesión nueva de Windows para que los programas lanzados desde el escritorio
+hereden las variables. Mantén el bundle actualizado cuando roten las CA. Un proxy
+también puede bloquear HTTP/2/gRPC aunque sus certificados sean confiables.
+En modo API, el cliente solo utiliza HTTPS; la conexión gRPC se realiza en el servidor.
+
+## Interpretar los datos de una VM Windows Server
+
+- `QEMU HARDDISK` y `Standard PC (Q35 + ICH9, 2009)` describen hardware virtual.
+- `Unspecified` significa que Windows no informa si el medio físico es SSD o HDD;
+  no debe inferirse a partir de que el bus virtual sea SATA.
+- `274.9 GB (256.0 GiB)` son dos unidades de la misma capacidad, no una discrepancia.
+- Una serie BIOS vacía puede ser normal en una VM. Se utiliza el UUID para la identidad;
+  los clones deben tener UUID distintos en Proxmox.
+- Una lista vacía de antivirus no demuestra que no haya antivirus: SecurityCenter2
+  no siempre informa productos en Windows Server.
+- Varias IPv6, interfaces virtuales y adaptadores de túnel pueden coexistir.
+  La IP principal es la elegida por la ruta IPv4 consultada, no necesariamente la
+  interfaz deseada para gestión.
+- `registro` se guarda en UTC (`+00:00`); la consola usa hora local. Es normal ver
+  una diferencia de horas entre ambos.
+
+El mensaje **“Falta configurar api_url o firebase_credentials”** es independiente
+de los errores TLS. Sigue el paso 8 de esta guía: las credenciales no viajan en
+GitHub ni dentro del `.exe`.
