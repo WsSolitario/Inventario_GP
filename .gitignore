@@ -1,0 +1,23 @@
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+*.xlsx
+*.csv
+*.db
+*.db-*
+*.log*
+*.json
+!config.example.json
+!tests/fixtures/*.json
+*.pem
+*.key
+.env
+inventario copy.py
+excel-1.pyt

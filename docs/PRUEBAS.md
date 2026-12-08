@@ -1,0 +1,88 @@
+# Pruebas y criterios de aceptación
+
+## Automatizadas
+
+```bash
+python -m pip check
+python -m ruff check .
+python -m pytest -q
+```
+
+Las pruebas usan bases temporales, respuestas simuladas y ningún proyecto real.
+Verifican reintentos tras escritura confirmada remotamente pero respuesta perdida,
+persistencia entre reinicios, varios discos y capacidades de 2 TB, hardware con
+timeout, IP pública inválida, filtrado de interfaces, comprobación real de lectura,
+propagación de permisos denegados, HTTPS, rutas de configuración y exportaciones.
+
+Prueba GUI local (requiere sesión gráfica; en Windows se usa Tk nativo):
+
+```bash
+python scripts/smoke_gui.py
+```
+
+Prueba opcional del servicio API:
+
+```bash
+python -m pip install -r requirements-api.txt httpx
+python -m pytest -q tests/test_api.py
+```
+
+## Matriz manual Windows
+
+| Caso | Resultado esperado |
+|---|---|
+| VM limpia sin Python | Paquete completo abre sin instalar dependencias |
+| Sin `wmic` | CPU/modelo/serie detectados por CIM |
+| VM con disco virtual | Capacidad real; medio desconocido si el proveedor no lo informa |
+| SSD + HDD / NVMe físico | Todos los discos, capacidad individual y bus separado |
+| RAM instalada vs reservada | Valores diferenciados |
+| Office Click-to-Run / MSI / ausente | Producto y versión o “No detectado” |
+| Antivirus / Windows Server | Detección o advertencia parcial |
+| VPN + Ethernet/Wi-Fi | Lista de interfaces y dirección elegida por ruta |
+| Sin internet al arrancar | UI operativa y estado sin confirmación |
+| Guardar sin red, cerrar y abrir | Pendiente conservado en SQLite |
+| Reconectar | Reintento y documento confirmado |
+| Respuesta perdida después de escritura | Mismo ID en el reintento |
+| Credencial inválida / IAM denegado | Error visible; pendiente conservado |
+| Lectura permitida y escritura denegada | No anunciar envío exitoso |
+| Usuario estándar, carpeta protegida del ejecutable | Datos en perfil de usuario |
+| Acentos y nombres con espacios | Guardado y CSV/Excel correctos |
+| Cerrar durante detección/envío | Cierra sin bloquear; pendientes reintentables |
+| Paquete onedir / onefile | Registrar tiempos de apertura en el mismo equipo |
+
+Las capturas manuales nuevas crean historial. No se deduplican inventarios distintos
+del mismo equipo; `device_id` sirve para relacionarlos.
+
+## Credenciales y compilación
+
+Antes de publicar, comprueba que no se incluyen claves, datos reales o logs:
+
+```bash
+git ls-files
+```
+
+El `.spec` incorpora únicamente el script de consulta PowerShell como dato adicional.
+El icono se utiliza al compilar Windows. Los antiguos Excel, JSON de servicio,
+ejecutables y la copia antigua del script se conservan localmente y están ignorados.
+
+## Estado de validación
+
+Validación inicial en Fedora, Python 3.14.10:
+
+- `pip check`: sin dependencias incompatibles.
+- Ruff: sin errores.
+- pytest: 14 pruebas aprobadas, incluidas las 3 del servicio API.
+- La biblioteca Starlette emitió una advertencia de deprecación de su integración
+  de pruebas con httpx; no afectó a los resultados.
+- Interfaz real desde código: abierta y detección completada.
+- Scripts PowerShell: sintaxis comprobada con el parser de PowerShell.
+- Empaquetado Linux con PyInstaller 6.22.3: correcto.
+- Ejecutable Linux `--smoke-test`: interfaz, hardware parcial, configuración ausente
+  y guardado local correctos. UI creada en 565 ms en esa ejecución; no incluye
+  el tiempo de arranque del bootloader ni es una medición Windows.
+- Se corrigió la inclusión de `PIL._tkinter_finder`, necesaria para iniciar el
+  paquete con las versiones de Pillow/Tk de este entorno.
+
+La compilación Windows, precisión de CIM/registro en hardware físico y latencia
+real de Firebase requieren Windows y un proyecto de prueba configurado. No se
+escribieron registros de prueba en los proyectos Firebase originales.

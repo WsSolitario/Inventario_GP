@@ -1,0 +1,9 @@
+{
+  "firebase_credentials": "",
+  "firebase_project": "",
+  "collection": "inventario_equipos",
+  "health_document": "_diagnostics/connectivity",
+  "health_interval_seconds": 60,
+  "api_url": "",
+  "api_token": ""
+}
