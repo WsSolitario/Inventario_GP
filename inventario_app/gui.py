@@ -54,6 +54,7 @@ class App:
         self.automatic_values = {}
         self.detected_labels = {}
         self.console_visible = False
+        self.data_visible = False
         self.path = data_dir()
         self.config = load_config()
         self.setup_logging()
@@ -135,14 +136,17 @@ class App:
         self.save_button.pack(side="left", padx=6)
         ttk.Button(actions, text="Comprobar / reintentar", command=self.check_cloud).pack(side="left")
         ttk.Button(actions, text="Exportar CSV local", command=self.export_csv).pack(side="right")
-        notebook = ttk.Notebook(outer)
-        notebook.pack(fill="both", expand=True)
+        notebook = self.data_panel = ttk.Notebook(outer)
         preview_frame = ttk.Frame(notebook)
         notebook.add(preview_frame, text="Datos detectados (solo lectura)")
         self.preview = ScrolledText(preview_frame, height=9, wrap="word", state="disabled")
         self.preview.pack(fill="both", expand=True)
-        detail_actions = ttk.Frame(outer)
+        detail_actions = self.detail_actions = ttk.Frame(outer)
         detail_actions.pack(fill="x", pady=(8, 0))
+        self.data_button = ttk.Button(
+            detail_actions, text="Mostrar datos", command=self.toggle_data
+        )
+        self.data_button.pack(side="left", padx=(0, 6))
         self.console_button = ttk.Button(
             detail_actions, text="Mostrar consola", command=self.toggle_console
         )
@@ -161,6 +165,14 @@ class App:
         self.console.tag_configure("ERROR", foreground="#c62828")
         self.console.tag_configure("WARNING", foreground="#a06000")
         self.console.tag_configure("INFO", foreground="#18734b")
+
+    def toggle_data(self):
+        self.data_visible = not self.data_visible
+        if self.data_visible:
+            self.data_panel.pack(fill="both", expand=True, before=self.detail_actions)
+        else:
+            self.data_panel.pack_forget()
+        self.data_button.configure(text="Ocultar datos" if self.data_visible else "Mostrar datos")
 
     def toggle_console(self):
         self.console_visible = not self.console_visible

@@ -34,6 +34,8 @@ Un build exitoso no sustituye las pruebas en equipos Windows reales.
   los datos detectados y el origen automático/manual de cada campo al guardar.
 - Consola oculta inicialmente, con botón **Mostrar consola / Ocultar consola**,
   niveles, copia, exportación y archivos de log rotativos.
+- Datos técnicos JSON ocultos inicialmente, con botón independiente
+  **Mostrar datos / Ocultar datos**. Los campos autocompletados siguen visibles.
 - Comprobación real de lectura de Firestore, con latencia y fecha de confirmación.
 - Cola SQLite persistente; reintentos periódicos mientras la aplicación está abierta.
 - Después de guardar, usa **Detectar de nuevo** para preparar una captura nueva.
