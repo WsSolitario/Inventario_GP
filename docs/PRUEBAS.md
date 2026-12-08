@@ -106,3 +106,13 @@ Actualización 2.1.0:
 - Parser PowerShell: sintaxis correcta del colector actualizado.
 - En Windows se debe verificar la edición con Aplicaciones instaladas y las claves
   ClickToRun reales; las pruebas de normalización usan evidencias simuladas.
+
+Exportación legible:
+
+- 44 pruebas aprobadas, incluidas 7 nuevas para generación y lectura del Excel,
+  conversión de fechas, múltiples discos, correcciones manuales, campos antiguos,
+  datos vacíos, texto que podría interpretarse como fórmula y equivalencia CSV/local.
+- Exportación local en modo SQLite de solo lectura; una ruta inexistente produce
+  un error sin crear una base vacía.
+- Ruff y parser del script PowerShell de exportación: correctos.
+- Las pruebas generan libros con datos ficticios; no consultan colecciones reales.

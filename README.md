@@ -100,11 +100,19 @@ Intervalo predeterminado: 60 segundos; mínimo: 30. Las lecturas pueden facturar
 ```bash
 python excel.py --source local --output inventario_gp.xlsx
 python excel.py --source firestore --output inventario_firestore.xlsx
+python excel.py --source csv --input inventario.csv --output inventario_reporte.xlsx
 ```
 
-La exportación remota usa el mismo proyecto y colección configurados, incluye todos
-los campos presentes y requiere credenciales directas en la estación administradora.
-Los archivos antiguos de inventario no se migran automáticamente.
+El reporte incluye **Resumen, Equipos, Discos, Avisos y Cómo leer el reporte**, con
+columnas en español, filtros y explicaciones de los datos faltantes. Incluye los
+campos principales del inventario y convierte los discos/avisos a tablas legibles.
+Se conservan todas las capturas; no se deduplican equipos ni se modifica Firebase.
+La exportación remota usa el proyecto y colección configurados y requiere credenciales
+directas en la estación administradora.
+
+En Windows puedes ejecutar `scripts/exportar-reporte.ps1`, que consulta Firestore
+por defecto y genera un nombre de archivo con fecha y hora.
+**[Instrucciones paso a paso para exportar](docs/EXPORTAR.md)**.
 
 ## Validación y límites
 

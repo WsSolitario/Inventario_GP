@@ -4,3 +4,4 @@ truststore>=0.10,<1
 ttkbootstrap>=1.14,<3
 firebase-admin>=6.6,<8
 openpyxl>=3.1,<4
+tzdata>=2025.1
