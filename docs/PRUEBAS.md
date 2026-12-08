@@ -140,3 +140,12 @@ Actualización 2.2.0 (conexión integrada opcional):
 - Prueba gráfica de ese paquete: aprobada, comprobando que sus credenciales
   integradas se desactivan durante el diagnóstico. No se usaron claves reales.
 - El paquete Windows con la clave real se debe generar y probar en la VM.
+
+Actualización 2.3.0 (corrección de datos antes de guardar):
+
+- 64 pruebas aprobadas: campos ausentes, valores genéricos de fabricante, capacidad
+  parcialmente detectada, validación de IP, excepciones explícitas “No aplica”,
+  conservación de originales y prioridad de correcciones en el reporte.
+- Prueba gráfica: abre la ventana de corrección con modelo/serie ausentes,
+  cancela sin crear registros, completa los campos y comprueba persistencia y
+  origen manual del modelo y número de serie.

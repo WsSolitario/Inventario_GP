@@ -55,6 +55,8 @@ class App:
         self.detected_labels = {}
         self.console_visible = False
         self.data_visible = False
+        self.save_in_progress = False
+        self.correction_dialog = None
         self.path = data_dir()
         self.config = load_config()
         self.setup_logging()
@@ -141,7 +143,7 @@ class App:
         ttk.Button(actions, text="Exportar CSV local", command=self.export_csv).pack(side="right")
         notebook = self.data_panel = ttk.Notebook(outer)
         preview_frame = ttk.Frame(notebook)
-        notebook.add(preview_frame, text="Datos detectados (solo lectura)")
+        notebook.add(preview_frame, text="Datos del equipo (solo lectura)")
         self.preview = ScrolledText(preview_frame, height=9, wrap="word", state="disabled")
         self.preview.pack(fill="both", expand=True)
         detail_actions = self.detail_actions = ttk.Frame(outer)
@@ -233,6 +235,16 @@ class App:
         threading.Thread(target=worker, daemon=True, name="hardware-worker").start()
 
     def submit(self):
+        if self.save_in_progress:
+            return
+        self.save_in_progress = True
+        try:
+            self.save_record()
+        finally:
+            self.save_in_progress = False
+            self.correction_dialog = None
+
+    def save_record(self):
         data = {key: widget.get().strip() for key, widget in self.fields.items()}
         if any(not data[key] for key in ("agencia", "nombre_usuario", "area")):
             messagebox.showwarning("Campos requeridos", "Completa agencia, nombre y área.")
@@ -247,9 +259,28 @@ class App:
             key: "automatico" if data[key] == value else "manual"
             for key, value in self.automatic_values.items()
         }
+        from .corrections import missing_fields, apply_corrections
+        incomplete = missing_fields(payload)
+        if incomplete:
+            from .correction_dialog import CorrectionDialog
+            LOG.warning("Datos pendientes de completar: %s", ", ".join(incomplete.values()))
+            self.correction_dialog = CorrectionDialog(self.root, incomplete, payload)
+            self.root.wait_window(self.correction_dialog.window)
+            if self.correction_dialog.result is None:
+                LOG.info("Guardado cancelado; no se creó un registro.")
+                return
+            payload = apply_corrections(payload, self.correction_dialog.result)
         from datetime import datetime, timezone
         payload["registro"] = datetime.now(timezone.utc).isoformat()
         self.store.enqueue(payload)
+        for key in incomplete:
+            if key in self.fields:
+                self.fields[key].delete(0, "end")
+                self.fields[key].insert(0, payload[key])
+        self.preview.configure(state="normal")
+        self.preview.delete("1.0", "end")
+        self.preview.insert("end", json.dumps(payload, indent=2, ensure_ascii=False))
+        self.preview.configure(state="disabled")
         self.last_saved_hardware = self.hardware
         self.save_button.configure(state="disabled")
         LOG.info("Registro guardado en la cola local.")

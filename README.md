@@ -36,6 +36,9 @@ Un build exitoso no sustituye las pruebas en equipos Windows reales.
   niveles, copia, exportación y archivos de log rotativos.
 - Datos técnicos JSON ocultos inicialmente, con botón independiente
   **Mostrar datos / Ocultar datos**. Los campos autocompletados siguen visibles.
+- Al guardar, revisión de datos faltantes en una ventana flotante: modelo, serie,
+  procesador, RAM, almacenamiento, tipo de equipo, Office, antivirus e IP.
+  Se completan antes del envío; cancelar no crea un registro.
 - Comprobación real de lectura de Firestore, con latencia y fecha de confirmación.
 - Cola SQLite persistente; reintentos periódicos mientras la aplicación está abierta.
 - Después de guardar, usa **Detectar de nuevo** para preparar una captura nueva.
@@ -142,3 +145,20 @@ puede reportar tipo de disco desconocido.
 - **Fuentes:** la vista JSON incluye `office_evidence`, `office_detection_source`,
   `antivirus_detection_source` y los valores detectados. `field_sources` registra
   el origen de los campos de formulario al guardar.
+
+## Completar datos faltantes al guardar (2.3.0)
+
+Si algún dato no pudo detectarse, **Guardar y enviar** abre una ventana con los
+campos que necesitan revisión y el resultado previo de cada consulta.
+
+- Escribe el modelo, número de serie u otro dato que corresponda.
+- Puedes escribir **No aplica** cuando el dato no corresponda (por ejemplo,
+  una VM sin número de serie), o **No instalado** para Office/antivirus ausentes.
+- Una IP debe tener formato válido; la IP pública no puede ser privada. Si
+  desactivaste su consulta, no se te solicita.
+- **Aplicar y guardar** valida y guarda el registro. **Cancelar**, Escape o
+  cerrar la ventana regresa al formulario sin crear una nueva captura.
+- El registro conserva `automatic_originals` y marca las correcciones con
+  `field_sources: manual`. Los datos corregidos se muestran en la vista de datos
+  y en el Excel, incluida RAM/capacidad corregidas.
+- La ventana tiene desplazamiento para revisar todos los campos faltantes.

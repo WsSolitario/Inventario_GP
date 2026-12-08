@@ -13,6 +13,7 @@ from openpyxl.utils import get_column_letter
 
 from .detection import office_product_name, storage_type
 from .storage import cell
+from .corrections import LABELS
 
 MISSING = "No informado"
 HEADERS = [
@@ -88,9 +89,9 @@ def record_warnings(record):
             result.append(f"La IP guardada como pública ({ip}) no es una dirección pública válida.")
     except ValueError:
         pass
+    names = dict(LABELS, version_office_input="Office", antivirus="Antivirus",
+                 tipo_equipo="Tipo de equipo", tipo_almacenamiento="Almacenamiento")
     for key, source in (record.get("field_sources") or {}).items():
-        names = {"version_office_input": "Office", "antivirus": "Antivirus",
-                 "tipo_equipo": "Tipo de equipo", "tipo_almacenamiento": "Almacenamiento"}
         if source == "manual" and key in names:
             result.append(f"{names[key]}: dato corregido manualmente.")
     return list(dict.fromkeys(result))
@@ -105,12 +106,17 @@ def equipment_row(record, index, zone):
         storage = f"{total / 10**9:.1f} GB / {total / 2**30:.1f} GiB ({len(disks)} disco(s))"
     else:
         storage = value(record, "storage", "Capacidad de Almacenamiento")
+    sources = record.get("field_sources") or {}
+    if sources.get("storage") == "manual":
+        storage = value(record, "storage")
     ram = number(record.get("ram_installed_bytes"))
     ram_kind = "instalada"
     if ram is None or ram == 0:
         ram = number(record.get("ram_usable_bytes"))
         ram_kind = "utilizable"
     ram_text = f"{ram / 2**30:.1f} GiB ({ram_kind})" if ram else value(record, "ram", "RAM")
+    if sources.get("ram") == "manual":
+        ram_text = value(record, "ram")
     medium = value(record, "tipo_almacenamiento", default="")
     if not medium or medium.lower() in ("automático", "automatico"):
         medium = value(record, "tipo_almacenamiento_detectado", "Tipo de Almacenamiento",

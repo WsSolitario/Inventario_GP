@@ -45,11 +45,44 @@ def check_interface(app, root):
     office.insert(0, "Edición corregida por el usuario")
     for key in ("agencia", "nombre_usuario", "area"):
         app.fields[key].insert(0, "Prueba")
+    # Exercise both cancellation and manual completion using synthetic missing data.
+    app.hardware = dict(app.hardware, service_tag="", computer_model="")
+
+    def complete_dialog(cancel=False):
+        dialog = app.correction_dialog
+        if dialog is None:
+            raise AssertionError("No se abrió la revisión de datos faltantes")
+        try:
+            if cancel:
+                dialog.cancel()
+                return
+            examples = {
+                "service_tag": "SERIE-DEMO-001", "computer_model": "Modelo de prueba",
+                "processor_name": "CPU de prueba", "ram": "16 GB", "storage": "512 GB",
+                "tipo_almacenamiento": "SSD", "tipo_equipo": "Virtual",
+                "internal_ip": "192.168.1.50", "public_ip": "8.8.8.8",
+            }
+            for key, entry in dialog.entries.items():
+                entry.delete(0, "end")
+                entry.insert(0, examples.get(key, "No aplica"))
+            dialog.accept()
+        except Exception:
+            if dialog.window.winfo_exists():
+                dialog.cancel()
+            raise
+
+    root.after(100, lambda: complete_dialog(cancel=True))
+    app.submit()
+    assert not app.store.pending(), "Cancelar no debe crear un registro"
+    root.after(100, complete_dialog)
     app.submit()
     assert len(app.store.pending()) == 1
     saved = app.store.pending()[0][1]
     assert saved["field_sources"]["version_office_input"] == "manual"
-    assert saved["field_sources"]["tipo_equipo"] == "automatico"
+    assert saved["field_sources"]["service_tag"] == "manual"
+    assert saved["service_tag"] == "SERIE-DEMO-001"
+    assert saved["computer_model"] == "Modelo de prueba"
+    assert saved["automatic_originals"]["service_tag"] == ""
     app.submit()
     assert len(app.store.pending()) == 1, "Se duplicó la captura"
     assert len(Store(app.path / "inventory.db").pending()) == 1
